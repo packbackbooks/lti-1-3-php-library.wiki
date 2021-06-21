@@ -100,7 +100,9 @@ class Lti13Cookie implements Lti1p3Cookie
 
 ### Database
 
-For this data store you will need to create models to store the issuer and deployment in the database.
+To allow for launches to be validated and to allow the tool to know where it has to make calls to, registration data must be stored. For this data store you will need to create models to store the issuer and deployment in the database.
+
+The `Packback\Lti1p3\Database` interface must be fully implemented for this to work.
 
 ```php
 use App\Models\Issuer;
