@@ -1,0 +1,159 @@
+## Installation
+
+Install the library with composer. Open up the AppServiceProvider and set the `JWT::$leeway` `boot()` method. (Both of these steps are described in the installation section above).
+
+In the `register()` method, bind your implementation of the data Cache, Cookie, and Database to their interfaces:
+
+```php
+use App\Lti13Cache;
+use App\Lti13Cookie;
+use App\Lti13Database;
+use Firebase\JWT\JWT;
+use Illuminate\Support\ServiceProvider;
+use Packback\Lti1p3\Interfaces\Cache;
+use Packback\Lti1p3\Interfaces\Cookie;
+use Packback\Lti1p3\Interfaces\Database;
+
+class AppServiceProvider extends ServiceProvider
+{
+    public function boot()
+    {
+        JWT::$leeway = 5;
+    }
+
+    public function register()
+    {
+        $this->app->bind(Cache::class, Lti13Cache::class);
+        $this->app->bind(Cookie::class, Lti13Cookie::class);
+        $this->app->bind(Database::class, Lti13Database::class);
+    }
+}
+```
+
+Once this is done, you can begin building the endpoints necessary to handle an LTI 1.3 launch, such as:
+
+- Login
+- Launch
+- JWKs
+
+## Sample Data Store Implementations
+
+Below are examples of how to get the library's data store interfaces to work with Laravel's facades.
+
+### Cache
+
+```php
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Config;
+use Packback\Lti1p3\Interfaces\Cache as Lti1p3Cache;
+
+class Lti13Cache implements Lti1p3Cache
+{
+    public const NONCE_PREFIX = 'nonce_';
+
+    public function getLaunchData($key)
+    {
+        return Cache::get($key);
+    }
+
+    public function cacheLaunchData($key, $jwt_body)
+    {
+        $duration = Config::get('cache.duration.default');
+        Cache::put($key, $jwt_body, $duration);
+        return $this;
+    }
+
+    public function cacheNonce($nonce)
+    {
+        $duration = Config::get('cache.duration.default');
+        Cache::put(static::NONCE_PREFIX . $nonce, true, $duration);
+        return $this;
+    }
+
+    public function checkNonce($nonce)
+    {
+        return Cache::get(static::NONCE_PREFIX . $nonce, false);
+    }
+}
+```
+
+### Cookie
+
+```php
+use Illuminate\Support\Facades\Cookie;
+use Packback\Lti1p3\Interfaces\Cookie as Lti1p3Cookie;
+
+class Lti13Cookie implements Lti1p3Cookie
+{
+    public function getCookie($name)
+    {
+        return Cookie::get($name, false);
+    }
+
+    public function setCookie($name, $value, $exp = 3600, $options = []): self
+    {
+        Cookie::queue($name, $value, $exp);
+        return $this;
+    }
+}
+```
+
+### Database
+
+For this data store you will need to create models to store the issuer and deployment in the database.
+
+```php
+use App\Models\Issuer;
+use App\Models\Deployment;
+use Packback\Lti1p3\Interfaces\Database;
+use Packback\Lti1p3\LtiRegistration;
+use Packback\Lti1p3\LtiDeployment;
+use Packback\Lti1p3\OidcException;
+
+class Lti13Database implements Database
+{
+    public static function findIssuer($issuer_url, $client_id = null)
+    {
+        $query = Issuer::where('issuer', $issuer_url);
+        if ($client_id) {
+            $query = $query->where('client_id', $client_id);
+        }
+        if ($query->count() > 1) {
+            throw new OidcException('Found multiple registrations for the given issuer, ensure a client_id is specified on login (contact your LMS administrator)', 1);
+        }
+        return $query->first();
+    }
+
+    public function findRegistrationByIssuer($issuer, $client_id = null)
+    {
+        $issuer = self::findIssuer($issuer, $client_id);
+        if (!$issuer) {
+            return false;
+        }
+
+        return LtiRegistration::new()
+            ->setAuthTokenUrl($issuer->auth_token_url)
+            ->setAuthLoginUrl($issuer->auth_login_url)
+            ->setClientId($issuer->client_id)
+            ->setKeySetUrl($issuer->key_set_url)
+            ->setKid($issuer->kid)
+            ->setIssuer($issuer->issuer)
+            ->setToolPrivateKey($issuer->tool_private_key);
+    }
+
+    public function findDeployment($issuer, $deployment_id, $client_id = null)
+    {
+        $issuerModel = self::findIssuer($issuer, $client_id);
+        if (!$issuerModel) {
+            return false;
+        }
+        $deployment = $issuerModel->deployments()->where('deployment_id', $deployment_id)->first();
+        if (!$deployment) {
+            return false;
+        }
+
+        return LtiDeployment::new()
+            ->setDeploymentId($deployment->id);
+    }
+}
+```
