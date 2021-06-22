@@ -30,7 +30,7 @@ class AppServiceProvider extends ServiceProvider
 }
 ```
 
-Once this is done, you can begin building the endpoints necessary to handle an LTI 1.3 launch, such as:
+Once this is done, you can begin [building the necessary endpoints](https://github.com/packbackbooks/lti-1-3-php-library/wiki/Endpoints-and-Handling-Requests) to handle an LTI 1.3 launch, such as:
 
 - Login
 - Launch
