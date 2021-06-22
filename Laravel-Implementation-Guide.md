@@ -10,9 +10,9 @@ use App\Lti13Cookie;
 use App\Lti13Database;
 use Firebase\JWT\JWT;
 use Illuminate\Support\ServiceProvider;
-use Packback\Lti1p3\Interfaces\Cache;
-use Packback\Lti1p3\Interfaces\Cookie;
-use Packback\Lti1p3\Interfaces\Database;
+use Packback\Lti1p3\Interfaces\ICache;
+use Packback\Lti1p3\Interfaces\ICookie;
+use Packback\Lti1p3\Interfaces\IDatabase;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -23,9 +23,9 @@ class AppServiceProvider extends ServiceProvider
 
     public function register()
     {
-        $this->app->bind(Cache::class, Lti13Cache::class);
-        $this->app->bind(Cookie::class, Lti13Cookie::class);
-        $this->app->bind(Database::class, Lti13Database::class);
+        $this->app->bind(ICache::class, Lti13Cache::class);
+        $this->app->bind(ICookie::class, Lti13Cookie::class);
+        $this->app->bind(IDatabase::class, Lti13Database::class);
     }
 }
 ```
@@ -43,11 +43,9 @@ Below are examples of how to get the library's data store interfaces to work wit
 ### Cache
 
 ```php
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Config;
-use Packback\Lti1p3\Interfaces\Cache as Lti1p3Cache;
+use Packback\Lti1p3\Interfaces\ICache;
 
-class Lti13Cache implements Lti1p3Cache
+class Lti13Cache implements ICache
 {
     public const NONCE_PREFIX = 'nonce_';
 
@@ -94,9 +92,9 @@ class Lti13Cache implements Lti1p3Cache
 
 ```php
 use Illuminate\Support\Facades\Cookie;
-use Packback\Lti1p3\Interfaces\Cookie as Lti1p3Cookie;
+use Packback\Lti1p3\Interfaces\ICookie;
 
-class Lti13Cookie implements Lti1p3Cookie
+class Lti13Cookie implements ICookie
 {
     public function getCookie($name)
     {
@@ -115,17 +113,17 @@ class Lti13Cookie implements Lti1p3Cookie
 
 To allow for launches to be validated and to allow the tool to know where it has to make calls to, registration data must be stored. For this data store you will need to create models to store the issuer and deployment in the database.
 
-The `Packback\Lti1p3\Database` interface must be fully implemented for this to work.
+The `Packback\Lti1p3\IDatabase` interface must be fully implemented for this to work.
 
 ```php
 use App\Models\Issuer;
 use App\Models\Deployment;
-use Packback\Lti1p3\Interfaces\Database;
+use Packback\Lti1p3\Interfaces\IDatabase;
 use Packback\Lti1p3\LtiRegistration;
 use Packback\Lti1p3\LtiDeployment;
 use Packback\Lti1p3\OidcException;
 
-class Lti13Database implements Database
+class Lti13Database implements IDatabase
 {
     public static function findIssuer($issuer_url, $client_id = null)
     {
