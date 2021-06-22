@@ -3,12 +3,12 @@
 ### Rename Interfaces
 
 A standard naming convention was implemented for interfaces: `Packback\Lti1p3\Interfaces\IObject`. Any implementations of these interfaces should be renamed:
-* `Cache` => `ICache`
-* `Cookie` => `ICookie`
-* `Database` => `IDatabase`
-* `LtiRegistrationInterface` => `ILtiRegistration`
-* `LtiServiceConnectorInterface` => `ILtiServiceConnector`
-* `MessageValidator` => `IMessageValidator`
+* `Cache` to `ICache`
+* `Cookie` to `ICookie`
+* `Database` to `IDatabase`
+* `LtiRegistrationInterface` to `ILtiRegistration`
+* `LtiServiceConnectorInterface` to `ILtiServiceConnector`
+* `MessageValidator` to `IMessageValidator`
 
 ### Implement new methods on the `ICache`
 
