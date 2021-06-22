@@ -74,6 +74,19 @@ class Lti13Cache implements Lti1p3Cache
     {
         return Cache::get(static::NONCE_PREFIX . $nonce, false);
     }
+
+    public function cacheAccessToken($key, $accessToken)
+    {
+        $duration = Config::get('cache.duration.default');
+        $this->cache->put($key, $accessToken, $duration);
+
+        return $this;
+    }
+
+    public function getAccessToken($key)
+    {
+        return $this->cache->has($key) ? $this->cache->get($key) : null;
+    }
 }
 ```
 
