@@ -83,7 +83,7 @@ class Lti13Cache implements ICache
 
     public function getAccessToken($key)
     {
-        return Cache::has($key) ? Cache::get($key) : null;
+        return Cache::get($key);
     }
 }
 ```
