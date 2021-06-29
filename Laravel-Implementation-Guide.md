@@ -76,14 +76,14 @@ class Lti13Cache implements ICache
     public function cacheAccessToken($key, $accessToken)
     {
         $duration = Config::get('cache.duration.default');
-        $this->cache->put($key, $accessToken, $duration);
+        Cache::put($key, $accessToken, $duration);
 
         return $this;
     }
 
     public function getAccessToken($key)
     {
-        return $this->cache->has($key) ? $this->cache->get($key) : null;
+        return Cache::has($key) ? Cache::get($key) : null;
     }
 }
 ```
