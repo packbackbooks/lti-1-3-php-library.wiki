@@ -93,6 +93,11 @@ class Lti13Cache implements ICache
     {
         return Cache::get($key);
     }
+
+    public function clearAccessToken($key)
+    {
+        return Cache::forget($key);
+    }
 }
 ```
 
