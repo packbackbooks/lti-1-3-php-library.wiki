@@ -184,6 +184,6 @@ class Lti13Database implements IDatabase
 }
 ```
 
-### Debugging
+## Debugging
 
 To turn on debugging for requests and responses being sent and received from the `LtiServiceConnector`, in your app set debugging mode to true, e.g. `$this->serviceConnector->setDebuggingMode(true);`
