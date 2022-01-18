@@ -57,46 +57,42 @@ class Lti13Cache implements ICache
 {
     public const NONCE_PREFIX = 'nonce_';
 
-    public function getLaunchData($key)
+    public function getLaunchData(string $key): ?array
     {
         return Cache::get($key);
     }
 
-    public function cacheLaunchData($key, $jwt_body)
+    public function cacheLaunchData(string $key, array $jwtBody): void
     {
         $duration = Config::get('cache.duration.default');
-        Cache::put($key, $jwt_body, $duration);
-        return $this;
+        Cache::put($key, $jwtBody, $duration);
     }
 
-    public function cacheNonce($nonce)
+    public function cacheNonce(string $nonce, string $state): void
     {
         $duration = Config::get('cache.duration.default');
-        Cache::put(static::NONCE_PREFIX . $nonce, true, $duration);
-        return $this;
+        Cache::put(static::NONCE_PREFIX.$nonce, $state, $duration);
     }
 
-    public function checkNonce($nonce)
+    public function checkNonceIsValid(string $nonce, string $state): bool
     {
-        return Cache::get(static::NONCE_PREFIX . $nonce, false);
+        return Cache::get(static::NONCE_PREFIX.$nonce, false) === $state;
     }
 
-    public function cacheAccessToken($key, $accessToken)
+    public function cacheAccessToken(string $key, string $accessToken): void
     {
-        $duration = Config::get('cache.duration.default');
+        $duration = Config::get('cache.duration.min');
         Cache::put($key, $accessToken, $duration);
-
-        return $this;
     }
 
-    public function getAccessToken($key)
+    public function getAccessToken(string $key): ?string
     {
-        return Cache::get($key);
+        return Cache::has($key) ? Cache::get($key) : null;
     }
 
-    public function clearAccessToken($key)
+    public function clearAccessToken(string $key): void
     {
-        return Cache::forget($key);
+        Cache::forget($key);
     }
 }
 ```
@@ -109,15 +105,15 @@ use Packback\Lti1p3\Interfaces\ICookie;
 
 class Lti13Cookie implements ICookie
 {
-    public function getCookie($name)
+    public function getCookie(string $name): ?string
     {
         return Cookie::get($name, false);
     }
 
-    public function setCookie($name, $value, $exp = 3600, $options = []): self
+    public function setCookie(string $name, string $value, $exp = 3600, $options = []): void
     {
-        Cookie::queue($name, $value, $exp);
-        return $this;
+        // By default, make the cookie expire within a minute
+        Cookie::queue($name, $value, $exp / 60);
     }
 }
 ```
