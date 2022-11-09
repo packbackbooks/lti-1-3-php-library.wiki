@@ -107,7 +107,7 @@ class Lti13Cookie implements ICookie
 {
     public function getCookie(string $name): ?string
     {
-        return Cookie::get($name, false);
+        return Cookie::get($name);
     }
 
     public function setCookie(string $name, string $value, $exp = 3600, $options = []): void
