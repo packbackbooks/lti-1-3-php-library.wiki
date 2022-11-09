@@ -180,6 +180,94 @@ class Lti13Database implements IDatabase
 }
 ```
 
+### Lti13Service
+
+This is optional, but because several objects in this library requires the cache, cookie, database and service connector to be instantiated, it may be easier to create a class that handles resolving these from the app container and instantiating objects as needed.
+
+```php
+namespace App\Services;
+
+use App\Models\Issuer;
+use Illuminate\Http\Request;
+use Packback\Lti1p3\Interfaces\ICache;
+use Packback\Lti1p3\Interfaces\ICookie;
+use Packback\Lti1p3\Interfaces\IDatabase;
+use Packback\Lti1p3\Interfaces\ILtiServiceConnector;
+use Packback\Lti1p3\JwksEndpoint;
+use Packback\Lti1p3\LtiDeepLinkResource;
+use Packback\Lti1p3\LtiMessageLaunch;
+use Packback\Lti1p3\LtiOidcLogin;
+
+/**
+ * Class Lti13Service.
+ */
+class Lti13Service
+{
+    public $db;
+    public $cache;
+    public $cookie;
+    public $serviceConnector;
+    private $launchUrl;
+
+    public function __construct(
+        IDatabase $db,
+        ICache $cache,
+        ICookie $cookie,
+        ILtiServiceConnector $serviceConnector)
+    {
+        $this->db = $db;
+        $this->cache = $cache;
+        $this->cookie = $cookie;
+        $this->serviceConnector = $serviceConnector;
+
+        $this->launchUrl = route('lti-launch');
+    }
+
+    /**
+     * Validate an LTI launch.
+     *
+     * @throws Packback\Lti1p3\LtiException
+     */
+    public function validateLaunch(Request $request): LtiMessageLaunch
+    {
+        return LtiMessageLaunch::new($this->db, $this->cache, $this->cookie, $this->serviceConnector)
+            ->validate($request->all());
+    }
+
+    /**
+     * Launch a deep link.
+     */
+    public function launchDeepLink(LtiMessageLaunch $launch): void
+    {
+        $resource = LtiDeepLinkResource::new()
+            ->setUrl($this->launchUrl);
+        $launch->getDeepLink()->outputResponseForm([$resource]);
+    }
+
+    /**
+     * Get the URL for an OIDC login redirect.
+     *
+     * @throws Packback\Lti1p3\OidcException
+     */
+    public function login(Request $request): string
+    {
+        return LtiOidcLogin::new($this->db, $this->cache, $this->cookie)
+            ->doOidcLoginRedirect($this->launchUrl, $request->all())
+            ->getRedirectUrl();
+    }
+
+    /**
+     * Get a JWKS objects (optionally by ID).
+     */
+    public function jwks(string $id = null): array
+    {
+        $issuer = Issuer::findOrFail($id);
+
+        return JwksEndpoint::new([$issuer->kid => $issuer->tool_private_key])->getPublicJwks();
+    }
+}
+```
+
 ## Debugging
 
 To turn on debugging for requests and responses being sent and received from the `LtiServiceConnector`, in your app set debugging mode to true, e.g. `$this->serviceConnector->setDebuggingMode(true);`
