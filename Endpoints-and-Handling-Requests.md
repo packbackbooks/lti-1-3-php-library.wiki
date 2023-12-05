@@ -31,33 +31,20 @@ Alternatively you can redirect using a 302 location header, or javascript.
 ```php
 // Location header
 $redirect->doRedirect();
-// Javascript
-$redirect->doJsRedirect();
 ```
 
 Redirect is now done, we can move onto the launch.
 
 ## LTI Message Launches
 
-Now that we have done the OIDC log the platform will launch back to the tool. To handle this request, first we need to create a new `Packback\Lti1p3\LtiMessageLaunch` object.
+Now that we have done the OIDC log the platform will launch back to the tool. To handle this request, first we need to create a new `Packback\Lti1p3\LtiMessageLaunch` object from the request. This will validate the launch and handle LTI 1.1 migrations if enabled.
 
 ```php
 $launch = Packback\Lti1p3\LtiMessageLaunch::new($database);
+$launch->initialize($request);
 ```
 
-### Validating a Launch
-
-Once we have the message launch, we can validate it. This will check signatures and the presence of a deployment and any required parameters.
-
-If the validation fails an exception will be thrown.
-
-```php
-try {
-    $launch->validate();
-} catch (Exception $e) {
-    // Handle failed launch
-}
-```
+Note: The initialize function was introduced in version 5.6. Prior versions should call `$launch->validate($request);` instead.
 
 ### Accessing Launch Information
 
