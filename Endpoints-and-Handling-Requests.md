@@ -4,36 +4,23 @@ LTI 1.3 uses a modified version of the OpenId Connect third party initiate login
 
 To handle this request, you must first create a new `Packback\Lti1p3\LtiOidcLogin` object.
 
+Next, get the return url (this must be preconfigured and white-listed on the tool). If a redirect url is not given or the registration does not exist an `Packback\Lti1p3\OidcException` will be thrown.
+
+Once a valid url is retrieved, we can now redirect the user back to the tool.
+
 ```php
 $login = LtiOidcLogin::new($database);
-```
 
-Now you must configure your login request with a return url (this must be preconfigured and white-listed on the tool).
-
-If a redirect url is not given or the registration does not exist an `Packback\Lti1p3\OidcException` will be thrown.
-
-```php
 try {
-    $redirect = $login->doOidcLoginRedirect("https://my.tool/launch");
+    $redirect = $login->getRedirectUrl("https://my.tool/launch");
 } catch (Packback\Lti1p3\OidcException $e) {
     // handle the error
 }
+
+return redirect($redirect);
 ```
 
-With the redirect, we can now redirect the user back to the tool.  From there you can get the url you need to redirect to, with all the necessary query parameters.
-
-```php
-$redirect_url = $redirect->getRedirectUrl();
-```
-
-Alternatively you can redirect using a 302 location header, or javascript.
-
-```php
-// Location header
-$redirect->doRedirect();
-```
-
-Redirect is now done, we can move onto the launch.
+The redirect is now done, we can move onto the launch.
 
 ## LTI Message Launches
 
