@@ -253,8 +253,7 @@ class Lti13Service
     public function login(Request $request): string
     {
         return LtiOidcLogin::new($this->db, $this->cache, $this->cookie)
-            ->doOidcLoginRedirect($this->launchUrl, $request->all())
-            ->getRedirectUrl();
+            ->getRedirectUrl($this->launchUrl, $request->all());
     }
 
     /**
