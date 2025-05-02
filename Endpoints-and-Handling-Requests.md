@@ -9,10 +9,10 @@ Next, get the return url (this must be preconfigured and white-listed on the too
 Once a valid url is retrieved, we can now redirect the user back to the tool.
 
 ```php
-$login = LtiOidcLogin::new($database);
+$login = LtiOidcLogin::new($database, $cache, $cookie);
 
 try {
-    $redirect = $login->getRedirectUrl("https://my.tool/launch");
+    $redirect = $login->getRedirectUrl('https://my.tool/launch', $request);
 } catch (Packback\Lti1p3\OidcException $e) {
     // handle the error
 }
@@ -27,7 +27,7 @@ The redirect is now done, we can move onto the launch.
 Now that we have done the OIDC log the platform will launch back to the tool. To handle this request, first we need to create a new `Packback\Lti1p3\LtiMessageLaunch` object from the request. This will validate the launch and handle LTI 1.1 migrations if enabled.
 
 ```php
-$launch = Packback\Lti1p3\LtiMessageLaunch::new($database);
+$launch = Packback\Lti1p3\LtiMessageLaunch::new($database, $cache, $cookie, $serviceConnector);
 $launch->initialize($request);
 ```
 
@@ -105,15 +105,7 @@ $resource = Packback\Lti1p3\LtiDeepLinkResource::new()
     ->setTitle('My Resource');
 ```
 
-Everything is set to return the resource to the platform. There are two methods of doing this.
-
-The following method will output the html for an aut-posting form for you.
-
-```php
-$dl->outputResponseForm([$resource]);
-```
-
-Alternatively you can just request the signed JWT that will need posting back to the platform by calling.
+Finally, get the signed JWT to send back to the platform's return URL.
 
 ```php
 $dl->getResponseJwt([$resource]);
